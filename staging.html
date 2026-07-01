@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The5ers — Achievement Cards · Holo Staging</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+
+body{
+  background:#0a0a12;
+  min-height:100vh;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  padding:56px 40px 80px;
+  gap:32px;
+  font-family:'Inter',-apple-system,sans-serif;
+}
+
+.page-title{
+  font-size:10px;
+  font-weight:600;
+  letter-spacing:3px;
+  text-transform:uppercase;
+  color:#555;
+}
+
+/* ── Logos pattern strip ── */
+.logos-strip{display:flex;align-items:center;gap:14px}
+.logos-drop{
+  display:flex;align-items:center;gap:10px;
+  padding:10px 18px;border-radius:10px;
+  border:1px dashed #2a2a3a;background:#111120;
+  cursor:pointer;transition:border-color .2s,background .2s;
+  color:#3a3a52;font-size:12px;white-space:nowrap;
+}
+.logos-drop:hover,.logos-drop.over{border-color:#3a3a5a;background:#141428;color:#5a5a7a}
+.logos-drop svg{flex-shrink:0;opacity:.5}
+.logos-drop strong{font-weight:600;color:#5a5a7a}
+.logos-loaded{font-size:11px;color:#5cb87a;letter-spacing:.3px;display:none}
+
+/* ── Cards row ── */
+.cards-row{display:flex;gap:20px;flex-wrap:wrap;justify-content:center;align-items:flex-start}
+.card-col{display:flex;flex-direction:column;align-items:center;gap:10px}
+.card-label{font-size:9px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:#555}
+
+/* ── Drop zone ── */
+.drop-zone{
+  width:390px;height:220px;border-radius:17px;
+  border:1px dashed #2a2a3a;background:#111120;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
+  cursor:pointer;transition:border-color .2s,background .2s;
+  color:#3a3a52;user-select:none;
+}
+.drop-zone:hover,.drop-zone.over{border-color:#3a3a5a;background:#141428;color:#5a5a7a}
+.drop-zone svg{opacity:.4}
+.drop-zone p{font-size:12px;text-align:center;line-height:1.5;color:#3a3a52}
+.drop-zone p strong{display:block;font-size:13px;font-weight:600;color:#5a5a7a}
+
+/* ── Holo card ── */
+.card-wrap{
+  position:relative;
+  width:390px;
+  /* height set by JS after image loads */
+  border-radius:17px;
+  cursor:pointer;
+  overflow:hidden;
+  display:none;
+  --mx:50%;--my:50%;--rx:0deg;--ry:0deg;--o:0;--s:1;
+  transform:perspective(700px) rotateX(var(--rx)) rotateY(var(--ry)) scale(var(--s));
+  transition:transform .08s ease,box-shadow .3s ease;
+  box-shadow:0 4px 24px rgba(0,0,0,.35);
+}
+.card-wrap:hover{--s:1.03;box-shadow:0 16px 48px rgba(0,0,0,.5)}
+
+/* Layer 1: card background (fills wrap via absolute) */
+.card-bg{
+  position:absolute;inset:0;border-radius:17px;z-index:1;
+}
+.card-bg.purple{background:linear-gradient(145deg,#221560,#2e2272 50%,#3a2e8a);border:1px solid rgba(255,255,255,.08)}
+.card-bg.blue  {background:linear-gradient(145deg,#0c1a38,#102040 50%,#162a50);border:1px solid rgba(255,255,255,.08)}
+.card-bg.yellow{background:linear-gradient(145deg,#1c1810,#241e12 50%,#2c2418);border:1px solid rgba(255,255,255,.08)}
+.card-bg.orange{background:linear-gradient(145deg,#201410,#2c1e14 50%,#38261a);border:1px solid rgba(255,255,255,.08)}
+.card-bg.silver{background:linear-gradient(145deg,#1c1c28,#222230 50%,#282838);border:1px solid rgba(255,255,255,.08)}
+
+/* Layer 2: logos holo (absolute) */
+.logos-holo{
+  position:absolute;
+  top:-22%;left:-30.29%;right:-30.18%;bottom:-22.05%;
+  z-index:2;pointer-events:none;
+  background:repeating-linear-gradient(
+    calc(var(--ry)*5 + 133deg),
+    hsl(0,100%,60%)  0%,  hsl(30,100%,58%) 7%,
+    hsl(60,100%,55%) 14%, hsl(90,100%,55%) 21%,
+    hsl(120,100%,52%)28%, hsl(150,100%,52%)35%,
+    hsl(180,100%,52%)42%, hsl(210,100%,55%)49%,
+    hsl(240,100%,58%)56%, hsl(270,100%,60%)63%,
+    hsl(300,100%,58%)70%, hsl(330,100%,58%)77%,
+    hsl(360,100%,60%)84%, hsl(0,100%,60%)  91%
+  );
+  background-size:200% 200%;
+  background-position:var(--mx) var(--my);
+  -webkit-mask-size:100% 100%;mask-size:100% 100%;
+  -webkit-mask-position:center;mask-position:center;
+  -webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;
+  mix-blend-mode:screen;
+  opacity:calc(var(--o)*.6);
+  filter:brightness(1.0) saturate(1.25) blur(4px);
+  transition:opacity .3s ease;
+}
+
+/* Layer 3: card image — in-flow so it sets card height */
+.card-overlay{
+  display:block;
+  width:100%;
+  height:auto;
+  border-radius:17px;
+  pointer-events:none;
+  user-select:none;
+  position:relative;
+  z-index:3;
+  mix-blend-mode:lighten;
+}
+
+/* Layer 4: specular glare (absolute) */
+.card-glare{
+  position:absolute;inset:0;border-radius:17px;
+  pointer-events:none;z-index:4;
+  background:radial-gradient(
+    farthest-corner ellipse at var(--mx) var(--my),
+    rgba(255,255,255,.4) 0%,
+    rgba(255,255,255,.08) 35%,
+    transparent 65%
+  );
+  mix-blend-mode:overlay;
+  opacity:calc(var(--o)*.65);
+  transition:opacity .3s ease;
+}
+
+/* Swap hint */
+.swap-hint{
+  position:absolute;bottom:10px;right:10px;z-index:10;
+  background:rgba(0,0,0,.55);color:rgba(255,255,255,.7);
+  font-size:10px;padding:4px 10px;border-radius:20px;
+  pointer-events:none;letter-spacing:.4px;
+  opacity:0;transition:opacity .2s;
+}
+.card-wrap:hover .swap-hint{opacity:1}
+
+.page-footer{font-size:11px;color:#333;letter-spacing:.3px;margin-top:8px}
+</style>
+</head>
+<body>
+
+<span class="page-title">The5ers · Achievement Cards · Holo Staging</span>
+
+<div class="logos-strip">
+  <div class="logos-drop" id="logos-drop" tabindex="0">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+      <polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+    </svg>
+    <span><strong>Drop Logos Pattern PNG</strong> — luminance mask for holo</span>
+  </div>
+  <span class="logos-loaded" id="logos-loaded">✓ Logos pattern loaded</span>
+</div>
+
+<div class="cards-row">
+
+  <div class="card-col" data-variant="purple">
+    <div class="drop-zone" tabindex="0">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+        <polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+      </svg>
+      <p><strong>Drop card image here</strong>or click to browse</p>
+    </div>
+    <div class="card-wrap">
+      <div class="card-bg purple"></div>
+      <div class="logos-holo"></div>
+      <img class="card-overlay" src="" alt=""/>
+      <div class="card-glare"></div>
+      <span class="swap-hint">click to swap</span>
+    </div>
+    <span class="card-label">Purple</span>
+  </div>
+
+  <div class="card-col" data-variant="blue">
+    <div class="drop-zone" tabindex="0">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+        <polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+      </svg>
+      <p><strong>Drop card image here</strong>or click to browse</p>
+    </div>
+    <div class="card-wrap">
+      <div class="card-bg blue"></div>
+      <div class="logos-holo"></div>
+      <img class="card-overlay" src="" alt=""/>
+      <div class="card-glare"></div>
+      <span class="swap-hint">click to swap</span>
+    </div>
+    <span class="card-label">Blue / Lavender</span>
+  </div>
+
+  <div class="card-col" data-variant="yellow">
+    <div class="drop-zone" tabindex="0">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+        <polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+      </svg>
+      <p><strong>Drop card image here</strong>or click to browse</p>
+    </div>
+    <div class="card-wrap">
+      <div class="card-bg yellow"></div>
+      <div class="logos-holo"></div>
+      <img class="card-overlay" src="" alt=""/>
+      <div class="card-glare"></div>
+      <span class="swap-hint">click to swap</span>
+    </div>
+    <span class="card-label">Yellow</span>
+  </div>
+
+  <div class="card-col" data-variant="orange">
+    <div class="drop-zone" tabindex="0">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+        <polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+      </svg>
+      <p><strong>Drop card image here</strong>or click to browse</p>
+    </div>
+    <div class="card-wrap">
+      <div class="card-bg orange"></div>
+      <div class="logos-holo"></div>
+      <img class="card-overlay" src="" alt=""/>
+      <div class="card-glare"></div>
+      <span class="swap-hint">click to swap</span>
+    </div>
+    <span class="card-label">Orange</span>
+  </div>
+
+  <div class="card-col" data-variant="silver">
+    <div class="drop-zone" tabindex="0">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+        <polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+      </svg>
+      <p><strong>Drop card image here</strong>or click to browse</p>
+    </div>
+    <div class="card-wrap">
+      <div class="card-bg silver"></div>
+      <div class="logos-holo"></div>
+      <img class="card-overlay" src="" alt=""/>
+      <div class="card-glare"></div>
+      <span class="swap-hint">click to swap</span>
+    </div>
+    <span class="card-label">Grey</span>
+  </div>
+
+</div>
+
+<span class="page-footer">The5ers · Achievement Cards V19 · Holo Staging · June 2026</span>
+
+<script>
+let logosUrl = null;
+
+/* ── Pick file helper ── */
+function pickFile(cb) {
+  const inp = document.createElement('input');
+  inp.type = 'file'; inp.accept = 'image/*';
+  inp.onchange = e => {
+    const f = e.target.files[0]; if (!f) return;
+    const r = new FileReader();
+    r.onload = ev => cb(ev.target.result);
+    r.readAsDataURL(f);
+  };
+  inp.click();
+}
+
+/* ── Load card image — image drives the height ── */
+function loadCardImage(col, src) {
+  const zone = col.querySelector('.drop-zone');
+  const wrap = col.querySelector('.card-wrap');
+  const img  = col.querySelector('.card-overlay');
+
+  img.onload = () => {
+    zone.style.display = 'none';
+    wrap.style.display = 'block';
+    attachHolo(wrap);
+  };
+  img.src = src;
+}
+
+/* ── Attach holo interaction ── */
+function attachHolo(wrap) {
+  /* Clone to clear old listeners */
+  const fresh = wrap.cloneNode(true);
+  wrap.parentNode.replaceChild(fresh, wrap);
+  fresh.style.display = 'block';
+
+  /* Re-apply logos mask if loaded */
+  if (logosUrl) applyMask(fresh.querySelector('.logos-holo'));
+
+  fresh.addEventListener('mousemove', e => {
+    const r  = fresh.getBoundingClientRect();
+    const x  = e.clientX - r.left;
+    const y  = e.clientY - r.top;
+    const px = (x / r.width)  * 100;
+    const py = (y / r.height) * 100;
+    const rx = ((y / r.height) - 0.5) * -14;
+    const ry = ((x / r.width)  - 0.5) *  14;
+    const o  = Math.min(1, 0.45 + Math.sqrt(((px-50)/50)**2 + ((py-50)/50)**2) * 0.55).toFixed(2);
+    fresh.style.setProperty('--mx', px+'%');
+    fresh.style.setProperty('--my', py+'%');
+    fresh.style.setProperty('--rx', rx+'deg');
+    fresh.style.setProperty('--ry', ry+'deg');
+    fresh.style.setProperty('--o',  o);
+  });
+
+  fresh.addEventListener('mouseleave', () => {
+    fresh.style.transition = 'transform .5s cubic-bezier(.23,1,.32,1), box-shadow .3s ease';
+    fresh.style.setProperty('--rx', '0deg');
+    fresh.style.setProperty('--ry', '0deg');
+    fresh.style.setProperty('--mx', '50%');
+    fresh.style.setProperty('--my', '50%');
+    fresh.style.setProperty('--o',  '0');
+    setTimeout(() => fresh.style.transition = '', 500);
+  });
+
+  /* Click to swap image */
+  fresh.addEventListener('click', () => {
+    pickFile(src => {
+      const img = fresh.querySelector('.card-overlay');
+      img.src = src;
+    });
+  });
+}
+
+function applyMask(el) {
+  el.style.webkitMaskImage = `url("${logosUrl}")`;
+  el.style.maskImage = `url("${logosUrl}")`;
+}
+
+/* ── Logos pattern drop ── */
+const logosDrop   = document.getElementById('logos-drop');
+const logosLoaded = document.getElementById('logos-loaded');
+
+function handleLogos(file) {
+  if (!file || !file.type.startsWith('image/')) return;
+  const r = new FileReader();
+  r.onload = ev => {
+    logosUrl = ev.target.result;
+    document.querySelectorAll('.logos-holo').forEach(applyMask);
+    logosDrop.style.display = 'none';
+    logosLoaded.style.display = 'block';
+  };
+  r.readAsDataURL(file);
+}
+logosDrop.addEventListener('click', () => pickFile(f => handleLogos({type:'image/png',arrayBuffer:null,...f})));
+logosDrop.addEventListener('click', () => {
+  const inp = document.createElement('input');
+  inp.type='file'; inp.accept='image/*';
+  inp.onchange = e => handleLogos(e.target.files[0]);
+  inp.click();
+});
+logosDrop.addEventListener('keydown', e => { if(e.key==='Enter'||e.key===' ') logosDrop.click(); });
+logosDrop.addEventListener('dragover', e => { e.preventDefault(); logosDrop.classList.add('over'); });
+logosDrop.addEventListener('dragleave', () => logosDrop.classList.remove('over'));
+logosDrop.addEventListener('drop', e => {
+  e.preventDefault(); logosDrop.classList.remove('over');
+  handleLogos(e.dataTransfer.files[0]);
+});
+
+/* ── Card drop zones ── */
+document.querySelectorAll('.card-col').forEach(col => {
+  const zone = col.querySelector('.drop-zone');
+  zone.addEventListener('click', () => pickFile(src => loadCardImage(col, src)));
+  zone.addEventListener('keydown', e => { if(e.key==='Enter'||e.key===' ') zone.click(); });
+  zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('over'); });
+  zone.addEventListener('dragleave', () => zone.classList.remove('over'));
+  zone.addEventListener('drop', e => {
+    e.preventDefault(); zone.classList.remove('over');
+    const f = e.dataTransfer.files[0];
+    if (!f || !f.type.startsWith('image/')) return;
+    const r = new FileReader();
+    r.onload = ev => loadCardImage(col, ev.target.result);
+    r.readAsDataURL(f);
+  });
+});
+</script>
+</body>
+</html>
